@@ -3,8 +3,8 @@ import { introImages } from '../data/site.js'
 import ScreenShell from '../components/ScreenShell.jsx'
 import useIsPhone from '../hooks/useIsPhone.js'
 
-// 第 1 屏：封面图。原先是全屏视频，现在直接用 0.0.png 生成的整页图，
-// 换图只需要更新 scripts/optimize-assets.mjs 里的 INTRO_IMAGES。
+// 第 1 屏：封面视频。使用 16:9 MP4 静音自动循环播放；
+// 原 cover.webp 保留为 poster，视频加载前 / 不支持时仍能看到封面。
 export default function ReelScreen({ index, active }) {
   const isPhone = useIsPhone()
 
@@ -18,11 +18,16 @@ export default function ReelScreen({ index, active }) {
       hintTight
     >
       <div className="relative z-10">
-        <img
-          src={introImages.cover}
-          alt="2026 作品集封面 · Design in Motion"
-          className="block h-auto w-full"
-          decoding="async"
+        <video
+          src={introImages.coverVideo}
+          poster={introImages.cover}
+          aria-label="2026 作品集封面 · Design in Motion"
+          className="block h-auto w-full bg-surface object-contain"
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="metadata"
         />
         {/* PC 端指引压在封面下缘，白字 + 投影保证亮色画面上可读；手机端用 ScreenShell 的底部指引 */}
         {!isPhone && (

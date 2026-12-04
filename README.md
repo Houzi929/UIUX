@@ -1,13 +1,13 @@
 # 吴元畅 · UI/UX 设计师作品集
 
 > 这是 `vibe coding` 的**副本**，原项目完整保留，可随时对比/回退。
-> 页面结构：封面图 → 个人介绍图 → 项目目录图 → 三个项目展示 → 封底图。
+> 页面结构：封面视频 → 个人介绍图 → 项目目录图 → 三个项目展示 → 封底图。
 
 ## 页面结构（整页线性滚动，不做吸附翻屏）
 
 | 区块 | 内容 |
 | --- | --- |
-| `#reel` 封面 | `0.0.0.png` 整页图（2026 Design in Motion） |
+| `#reel` 封面 | `public/assets/cover.mp4` 视频（1280×720 / 6.08s / 静音自动循环），`cover.webp` 作为加载海报 |
 | `#profile` 个人介绍 | `0.0.png` 整页图（自我介绍 / 个人信息 / 经历 / 二维码） |
 | `#projects` 项目目录 | `0.png` 整页图；三张卡上盖透明热区，点击进对应项目 |
 | `#unicus` UNICUS 独立站 | 左小节导航（13 条，吸顶）+ 右侧 13 张作品图连续下滑 |
@@ -15,7 +15,7 @@
 | `#jd-back-to-school` 京东 | 左小节导航（11 条，吸顶）+ 右侧 11 张作品图 |
 | `#contact` 封底 | `37.png` 整页图（感谢观看 / 联系方式） |
 
-- 封面、个人介绍、项目目录、封底现在都是整页图片，不再使用首屏视频、技能气泡、弹跳卡片和 Folder 翻页组件。
+- 封面使用 MP4 视频静音自动循环播放；个人介绍、项目目录、封底为整页图片。技能气泡、弹跳卡片和 Folder 翻页组件当前未使用。
 - 项目顺序为 **UNICUS 独立站 → 易校园 → 京东**。项目目录图（`0.png`）三张卡从左到右正是这个顺序；热区只负责跳转，不改变图片外观。
 - **进入项目后没有任何文字介绍**：从第一张图开始直接铺图。
 - 项目区的左导航由图片自动生成（一张图一个小节，标签取图注前 8 字），点击定位、滚动联动高亮。
@@ -47,10 +47,10 @@ npm run assets  # 素材变更后重新压缩
 ## 目录
 
 ```
-src/data/site.js                ← 文案 + 图片清单，改内容只改这里
+src/data/site.js                ← 文案 + 图片/视频清单，改内容只改这里
 src/pages/ScrollPage.jsx        ← 页面编排、键盘翻屏、hash 定位、悬浮跳转
 src/sections/
-  ReelScreen.jsx                ← 封面整页图
+  ReelScreen.jsx                ← 封面视频（poster 使用 cover.webp）
   ProfileScreen.jsx             ← 个人介绍整页图
   ProjectsScreen.jsx            ← 项目目录整页图 + 三个透明热区
   ProjectGallery.jsx            ← 项目展示区：左小节导航 + 右图片列表
@@ -69,7 +69,7 @@ src/index.css                   ← .container-page / .screen-block / .screen-pa
 - 素材源为 `桌面/作品集/12.04`，按展示顺序连续编号：
   - 整页图：`0.0.0 → cover.webp`、`0.0 → profile.webp`、`0 → projects.webp`、`37 → back-cover.webp`
   - 项目图：独立站 `1～13 → 01～13.webp`、易校园 `14～25 → 14～25.webp`、京东 `26～36 → 26～36.webp`
-- 运行 `npm run assets` 可重新生成全部 WebP
+- 封面视频为 `public/assets/cover.mp4`（约 1.8MB），原 `cover.webp` 保留作为 poster；运行 `npm run assets` 只重新生成 WebP，不会改动视频
 
 ## 待确认（搜索 TODO）
 

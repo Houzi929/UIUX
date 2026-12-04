@@ -141,7 +141,7 @@ export default function ScrollPage() {
   }, [currentGallery])
 
   return (
-    <div className="relative">
+    <div className="relative overflow-x-clip">
       <ReelScreen index={0} active />
 
       <ProfileScreen index={1} active />

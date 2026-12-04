@@ -97,8 +97,9 @@ export const hero = {
   ],
 }
 
-// 整页替换图：封面 / 个人介绍 / 项目入口 / 封底
+// 首屏封面视频 + 整页替换图：封面海报 / 个人介绍 / 项目入口 / 封底
 export const introImages = {
+  coverVideo: '/assets/cover.mp4',
   cover: '/assets/cover.webp',
   profile: '/assets/profile.webp',
   projects: '/assets/projects.webp',
