@@ -1,0 +1,609 @@
+/* BubbleMenu —— 源码来自 React Bits（https://reactbits.dev/c/components/bubble-menu）
+ * 原样保留：GSAP 逐个弹入（back.out(1.5) + 随机 -0.05~0.05s 抖动）、标签上浮淡入、
+ * 关闭时的收拢动画、resize 时重新应用旋转角度。
+ * 站内适配部分全部集中在文件末尾，用 .is-inline / .is-below / .is-skill 三个类隔离，
+ * 不改动原实现的结构与动画参数。
+ */
+
+.bubble-menu {
+  left: 0;
+  right: 0;
+  top: 2em;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 2em;
+  pointer-events: none;
+  z-index: 99;
+}
+
+.bubble-menu.fixed {
+  position: fixed;
+}
+
+.bubble-menu.absolute {
+  position: absolute;
+}
+
+.bubble-menu .bubble {
+  --bubble-size: 48px;
+  width: var(--bubble-size);
+  height: var(--bubble-size);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+}
+
+.bubble-menu .logo-bubble,
+.bubble-menu .toggle-bubble {
+  will-change: transform;
+}
+
+.bubble-menu .logo-bubble {
+  width: auto;
+  min-height: var(--bubble-size);
+  height: var(--bubble-size);
+  padding: 0 16px;
+  border-radius: calc(var(--bubble-size) / 2);
+  gap: 8px;
+}
+
+.bubble-menu .toggle-bubble {
+  width: var(--bubble-size);
+  height: var(--bubble-size);
+}
+
+.bubble-menu .bubble-logo {
+  max-height: 60%;
+  max-width: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.bubble-menu .logo-content {
+  --logo-max-height: 60%;
+  --logo-max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 120px;
+  height: 100%;
+}
+
+.bubble-menu .logo-content > .bubble-logo,
+.bubble-menu .logo-content > img,
+.bubble-menu .logo-content > svg {
+  max-height: var(--logo-max-height);
+  max-width: var(--logo-max-width);
+}
+
+.bubble-menu .menu-btn {
+  border: none;
+  background: #fff;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.bubble-menu .menu-line {
+  width: 26px;
+  height: 2px;
+  background: #111;
+  border-radius: 2px;
+  display: block;
+  margin: 0 auto;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease;
+  transform-origin: center;
+}
+
+.bubble-menu .menu-line + .menu-line {
+  margin-top: 6px;
+}
+
+.bubble-menu .menu-btn.open .menu-line:first-child {
+  transform: translateY(4px) rotate(45deg);
+}
+
+.bubble-menu .menu-btn.open .menu-line:last-child {
+  transform: translateY(-4px) rotate(-45deg);
+}
+
+@media (min-width: 768px) {
+  .bubble-menu .bubble {
+    --bubble-size: 56px;
+  }
+
+  .bubble-menu .logo-bubble {
+    padding: 0 16px;
+  }
+}
+
+.bubble-menu-items {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 98;
+}
+
+.bubble-menu-items.fixed {
+  position: fixed;
+}
+
+.bubble-menu-items.absolute {
+  position: absolute;
+}
+
+.bubble-menu-items .pill-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  row-gap: 4px;
+  width: 100%;
+  max-width: 1600px;
+  margin-left: auto;
+  margin-right: auto;
+  pointer-events: auto;
+  justify-content: stretch;
+}
+
+.bubble-menu-items .pill-list .pill-spacer {
+  width: 100%;
+  height: 0;
+  pointer-events: none;
+}
+
+.bubble-menu-items .pill-list .pill-col {
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  flex: 0 0 calc(100% / 3);
+  box-sizing: border-box;
+}
+
+.bubble-menu-items .pill-list .pill-col:nth-child(4):nth-last-child(2) {
+  margin-left: calc(100% / 6);
+}
+
+.bubble-menu-items .pill-list .pill-col:nth-child(4):last-child {
+  margin-left: calc(100% / 3);
+}
+
+.bubble-menu-items .pill-link {
+  --pill-bg: #ffffff;
+  --pill-color: #111;
+  --pill-border: rgba(0, 0, 0, 0.12);
+  --item-rot: 0deg;
+  --pill-min-h: 160px;
+  --hover-bg: #f3f4f6;
+  --hover-color: #111;
+  width: 100%;
+  min-height: var(--pill-min-h);
+  padding: clamp(1.5rem, 3vw, 8rem) 0;
+  font-size: clamp(1.5rem, 4vw, 4rem);
+  font-weight: 400;
+  line-height: 0;
+  border-radius: 999px;
+  background: var(--pill-bg);
+  color: var(--pill-color);
+  text-decoration: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transition:
+    background 0.3s ease,
+    color 0.3s ease;
+  will-change: transform;
+  box-sizing: border-box;
+  white-space: nowrap;
+  overflow: hidden;
+  height: 10px;
+}
+
+@media (min-width: 900px) {
+  .bubble-menu-items .pill-link {
+    transform: rotate(var(--item-rot));
+  }
+
+  .bubble-menu-items .pill-link:hover {
+    transform: rotate(var(--item-rot)) scale(1.06);
+    background: var(--hover-bg);
+    color: var(--hover-color);
+  }
+
+  .bubble-menu-items .pill-link:active {
+    transform: rotate(var(--item-rot)) scale(0.94);
+  }
+}
+
+.bubble-menu-items .pill-link .pill-label {
+  display: inline-block;
+  will-change: transform, opacity;
+  height: 1.2em;
+  line-height: 1.2;
+}
+
+@media (max-width: 899px) {
+  .bubble-menu-items {
+    padding-top: 0px;
+    align-items: flex-start;
+    padding-top: 120px;
+  }
+
+  .bubble-menu-items .pill-list {
+    row-gap: 16px;
+  }
+
+  .bubble-menu-items .pill-list .pill-col {
+    flex: 0 0 100%;
+    margin-left: 0 !important;
+    overflow: visible;
+  }
+
+  .bubble-menu-items .pill-link {
+    font-size: clamp(1.2rem, 3vw, 4rem);
+    padding: clamp(1rem, 2vw, 2rem) 0;
+    min-height: 80px;
+  }
+
+  .bubble-menu-items .pill-link:hover {
+    transform: scale(1.06);
+    background: var(--hover-bg);
+    color: var(--hover-color);
+  }
+
+  .bubble-menu-items .pill-link:active {
+    transform: scale(0.94);
+  }
+}
+
+/* ==========================================================================
+   站内适配：个人信息屏底部的技能区
+   —— 只改尺寸与配色，动效逻辑在 BubbleMenu.jsx 里保持原生
+   ========================================================================== */
+
+/* 整团在容器里垂直居中。
+   贴着页面最底缘和紧挨介绍是互斥的：内容只有这么高，压到最底必然在中间空出一大块。
+   上下留一样多的空白是唯一两头都不远的摆法。
+   加 .is-below 提权，否则会被下面 .is-below 的 align-items: center 盖掉 */
+.bubble-menu-items.is-below.is-skill {
+  align-items: center;
+  padding-bottom: 0;
+}
+
+.bubble-menu.is-inline {
+  position: relative;
+  top: auto;
+  left: auto;
+  right: auto;
+  padding: 0;
+  /* 开关紧跟标签，别飘到整行最右边 */
+  justify-content: flex-start;
+  gap: 10px;
+}
+
+/* 标签与开关也用同一套体积感，别像是从别的组件里借来的 */
+.bubble-menu.is-inline .bubble.logo-bubble,
+.bubble-menu.is-inline .toggle-bubble {
+  border: 1px solid rgba(17, 17, 17, 0.05);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 12px 26px -14px rgba(17, 17, 17, 0.42);
+}
+
+.bubble-menu.is-inline .logo-content {
+  width: auto;
+}
+
+.bubble-menu.is-inline .logo-text {
+  font-family:
+    'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: #111111;
+  white-space: nowrap;
+}
+
+.bubble-menu.is-inline .logo-text em {
+  font-style: normal;
+  color: #a1a1aa;
+  margin-left: 6px;
+}
+
+.bubble-menu-items.is-below {
+  padding-top: 8px;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+/* 技能区不再用「标签 + 开关」的菜单形态：气泡常驻，两者都隐藏 */
+.bubble-menu.is-bare .logo-bubble,
+.bubble-menu.is-bare .toggle-bubble {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   技能区：两排「气泡团」
+     排 1（上）5 颗 = 核心能力 + 奖项（深色）
+     排 2（下）6 颗 = 辅助能力（浅色）
+
+   用 12 列细网格摆位：上排每颗跨 2 列、两侧各空 1 列整排居中；
+   下排每颗跨 2 列铺满整行。间距由「列宽 − 胶囊实宽」自动产生，
+   比写死 column-gap 更匀，左右也就比原先铺得开。
+   -------------------------------------------------------------------------- */
+.bubble-menu-items.is-skill .pill-list {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  justify-content: center;
+  align-items: center;
+  column-gap: 0;
+  row-gap: 0;
+  padding: 0;
+  width: 100%;
+  max-width: none;
+}
+
+.bubble-menu-items.is-skill .pill-list .pill-col {
+  flex: none;
+  justify-self: center;
+  padding: 0;
+  z-index: 1;
+}
+
+/* 上排 5 颗：给不同的上下落位与层级，压叠关系交错才像随手撒的一团 */
+.bubble-menu-items.is-skill .pill-list .pill-col:nth-child(1) {
+  grid-row: 1;
+  grid-column: 2 / span 2;
+  transform: translateY(-9px);
+  z-index: 1;
+}
+
+.bubble-menu-items.is-skill .pill-list .pill-col:nth-child(2) {
+  grid-row: 1;
+  grid-column: 4 / span 2;
+  transform: translateY(7px);
+  z-index: 3;
+}
+
+.bubble-menu-items.is-skill .pill-list .pill-col:nth-child(3) {
+  grid-row: 1;
+  grid-column: 6 / span 2;
+  transform: translateY(-5px);
+  z-index: 2;
+}
+
+.bubble-menu-items.is-skill .pill-list .pill-col:nth-child(4) {
+  grid-row: 1;
+  grid-column: 8 / span 2;
+  transform: translateY(9px);
+  z-index: 4;
+}
+
+/* 第 5 颗：上排末位（奖项跟 4 个核心能力并排，正好 5 颗深的在最上面） */
+.bubble-menu-items.is-skill .pill-list .pill-col:nth-child(5) {
+  grid-row: 1;
+  grid-column: 10 / span 2;
+  transform: translateY(-2px);
+  z-index: 5;
+}
+
+/* 下排 6 颗：各跨 2 列铺满整行。层级整体抬高一点，
+   让它搭在上排的下缘而不被压住——这才是「叠」的方向 */
+.bubble-menu-items.is-skill .pill-list .pill-col:nth-child(6) {
+  grid-row: 2;
+  grid-column: 1 / span 2;
+  transform: translateY(-3px);
+  z-index: 4;
+}
+
+.bubble-menu-items.is-skill .pill-list .pill-col:nth-child(7) {
+  grid-row: 2;
+  grid-column: 3 / span 2;
+  transform: translateY(-12px);
+  z-index: 6;
+}
+
+.bubble-menu-items.is-skill .pill-list .pill-col:nth-child(8) {
+  grid-row: 2;
+  grid-column: 5 / span 2;
+  transform: translateY(2px);
+  z-index: 5;
+}
+
+.bubble-menu-items.is-skill .pill-list .pill-col:nth-child(9) {
+  grid-row: 2;
+  grid-column: 7 / span 2;
+  transform: translateY(-7px);
+  z-index: 7;
+}
+
+.bubble-menu-items.is-skill .pill-list .pill-col:nth-child(10) {
+  grid-row: 2;
+  grid-column: 9 / span 2;
+  transform: translateY(4px);
+  z-index: 6;
+}
+
+.bubble-menu-items.is-skill .pill-list .pill-col:nth-child(11) {
+  grid-row: 2;
+  grid-column: 11 / span 2;
+  transform: translateY(-9px);
+  z-index: 8;
+}
+
+/* 下排整体压进上排的底部：像搭积木那样咬住，而不是另起一行码放着 */
+.bubble-menu-items.is-skill .pill-list .pill-col:nth-child(n + 6) {
+  margin-top: -18px;
+}
+
+.bubble-menu-items.is-skill .pill-link {
+  --pill-min-h: 112px;
+  width: auto;
+  font-size: clamp(1.3rem, 1.95vw, 1.7rem);
+  font-weight: 500;
+  letter-spacing: 0;
+  border: 1px solid rgba(17, 17, 17, 0.05);
+  padding-left: 34px;
+  padding-right: 34px;
+  /* 底色与字色都走变量：核心技能是黑底白字、辅助技能是浅灰底黑字，
+     写死成白底黑字的话，逐颗传进来的深浅方案会被整片盖掉 */
+  color: var(--pill-color, #111111);
+  background: var(--pill-bg, linear-gradient(180deg, #ffffff 0%, #fbfbfc 100%));
+  /* 不要再叠压：换成自然的柔和投影，边缘不糊到相邻气泡上 */
+  box-shadow:
+    0 6px 14px -8px rgba(17, 17, 17, 0.22),
+    0 2px 4px -2px rgba(17, 17, 17, 0.06);
+  transition:
+    background 0.35s ease,
+    color 0.35s ease,
+    box-shadow 0.35s ease,
+    transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.bubble-menu-items.is-skill .pill-list .pill-col:nth-child(3n + 1) .pill-link {
+  --pill-min-h: 120px;
+}
+
+.bubble-menu-items.is-skill .pill-list .pill-col:nth-child(3n + 2) .pill-link {
+  --pill-min-h: 106px;
+}
+
+.bubble-menu-items.is-skill .pill-list .pill-col:nth-child(3n) .pill-link {
+  --pill-min-h: 112px;
+}
+
+/* hover：只抬起来一点、投影加深。
+   颜色走变量而不是写死白底黑字——深浅两套胶囊要各自保持自己的色系，
+   否则深色那几颗一悬停就被洗成白的了。
+   整块包在 pointer: fine 里：触屏上 :hover 会粘住不放，点过的气泡会一直留着悬停色 */
+@media (hover: hover) and (pointer: fine) {
+  .bubble-menu-items.is-skill .pill-link:hover {
+    z-index: 6;
+    color: var(--hover-color, #111111);
+    background: var(--hover-bg, #f4f4f6);
+    box-shadow:
+      0 14px 26px -12px rgba(17, 17, 17, 0.32),
+      0 3px 6px -3px rgba(17, 17, 17, 0.1);
+  }
+
+  /* 悬停时其余气泡一律褪成白底红字：哪怕原本是红底的那几颗也要变白，
+     画面上只留一颗红的，视线自然落在鼠标正指着的这颗 */
+  .bubble-menu-items.is-skill:has(.pill-link:hover) .pill-link:not(:hover) {
+    color: #f472b6;
+    background: #ffffff;
+    box-shadow:
+      0 6px 14px -8px rgba(17, 17, 17, 0.14),
+      0 2px 4px -2px rgba(17, 17, 17, 0.04);
+  }
+}
+
+@media (min-width: 900px) {
+  .bubble-menu-items.is-skill .pill-link:hover {
+    transform: translateY(-4px) rotate(var(--item-rot)) scale(1.07);
+  }
+
+  .bubble-menu-items.is-skill .pill-link:active {
+    transform: translateY(0) rotate(var(--item-rot)) scale(0.96);
+  }
+}
+
+@media (max-width: 899px) {
+  /* 气泡团回到文档流。
+     桌面端用绝对定位 + 外层固定预留高；窄屏上团的真实高度超过预留值，
+     绝对定位会上下同时溢出——上盖住能力列表、下压住滑动提示 */
+  .bubble-menu-items.is-below {
+    position: static;
+    inset: auto;
+    padding-top: 0;
+    align-items: stretch;
+  }
+
+  /* 手机上整团按比例缩小：原来一屏要占掉一半，缩完后上面介绍、下面提示都露得出来。
+     字号跟着屏宽微缩，320 上最长的「国家励志奖学金 ×2」也放得下 */
+  .bubble-menu-items.is-skill .pill-link {
+    --pill-min-h: 42px;
+    /* 通用移动端规则里写死了 min-height: 80px，光改变量不管用，这里直接盖掉 */
+    min-height: 42px;
+    font-size: clamp(0.68rem, 3.1vw, 0.78rem);
+    padding: 10px 12px;
+  }
+
+  /* 窄屏回到「流式标签云」：每颗按文字自然宽度居中换行，比两列等宽网格更接近
+     桌面端那团随手撒出来的感觉，还少占一行高度。
+     桌面端为两排显式指定的行/列、±12px 落位位移和负边距全部清零，
+     否则 11 颗会卡死在两行里，还带着位移互相咬合 */
+  .bubble-menu-items.is-skill .pill-list {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 6px 5px;
+    padding: 0;
+    width: 100%;
+    max-width: none;
+  }
+
+  .bubble-menu-items.is-skill .pill-list .pill-col:nth-child(n) {
+    grid-row: auto;
+    grid-column: auto;
+    margin-top: 0;
+    transform: none;
+  }
+
+  /* 每颗带一点点错落的转角，找回气泡的呼吸感（±2° 不影响可读性） */
+  .bubble-menu-items.is-skill .pill-list .pill-col:nth-child(4n + 1) .pill-link {
+    transform: rotate(-2deg);
+  }
+
+  .bubble-menu-items.is-skill .pill-list .pill-col:nth-child(4n + 2) .pill-link {
+    transform: rotate(1.6deg);
+  }
+
+  .bubble-menu-items.is-skill .pill-list .pill-col:nth-child(4n + 3) .pill-link {
+    transform: rotate(-1.2deg);
+  }
+
+  .bubble-menu-items.is-skill .pill-list .pill-col:nth-child(4n) .pill-link {
+    transform: rotate(2deg);
+  }
+
+  .bubble-menu-items.is-skill .pill-list .pill-col:nth-child(3n + 1) .pill-link {
+    --pill-min-h: 46px;
+    min-height: 46px;
+  }
+
+  .bubble-menu-items.is-skill .pill-list .pill-col:nth-child(3n + 2) .pill-link {
+    --pill-min-h: 40px;
+    min-height: 40px;
+  }
+
+  .bubble-menu-items.is-skill .pill-list .pill-col:nth-child(3n) .pill-link {
+    --pill-min-h: 43px;
+    min-height: 43px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble-menu.is-inline .logo-text,
+  .bubble-menu-items.is-skill .pill-link {
+    transition: none;
+  }
+}

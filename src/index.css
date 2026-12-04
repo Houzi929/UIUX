@@ -1,0 +1,290 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ==========================================================================
+   主题：默认黑底暗色。想对比原来的白底，在 index.html 的 <html> 上加
+   data-theme="light"，或在控制台执行 document.documentElement.dataset.theme = 'light'
+   ========================================================================== */
+:root {
+  color-scheme: dark;
+  --c-ink: 242 242 244;
+  --c-surface: 15 15 17;
+  --c-mist: 11 11 13;
+  --c-fog: 28 28 32;
+  --c-subtle: 185 185 194;
+  --c-muted: 138 138 148;
+  --c-hairline: 42 42 48;
+}
+
+html[data-theme='light'] {
+  color-scheme: light;
+  --c-ink: 17 17 17;
+  --c-surface: 255 255 255;
+  --c-mist: 250 250 250;
+  --c-fog: 245 245 247;
+  --c-subtle: 82 82 91;
+  --c-muted: 161 161 170;
+  --c-hairline: 236 236 236;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    /* 全站自由滚动：CSS 吸附 + 全局平滑滚动会和滚轮惯性抢位置，
+       PC 上表现为「滑一下被拽回」。需要平滑的跳转在各自 scrollTo 里显式指定 behavior */
+    scroll-behavior: auto;
+  }
+
+  body {
+    /* Apple 正文节奏：移动端 16px，桌面 17px，行高 1.6 */
+    @apply bg-surface font-sans text-[16px] leading-[1.6] text-subtle antialiased md:text-[17px];
+  }
+
+  ::selection {
+    @apply bg-accent/90 text-white;
+  }
+
+  /* 细窄滚动条 */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #4a4a52 transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: #4a4a52;
+    border-radius: 999px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+@layer components {
+  /* 页面统一容器。项目区内部再分左右两栏（左导航 / 右图片） */
+  .container-page {
+    @apply mx-auto w-full max-w-[1400px] px-gutter;
+  }
+
+  /* 项目区用更宽的容器，让作品图尽量吃满屏幕 */
+  .container-wide {
+    @apply mx-auto w-full max-w-[1680px] px-gutter;
+  }
+
+  /* 顶部毛玻璃导航 */
+  .glass-nav {
+    @apply bg-surface/70 backdrop-blur-xl backdrop-saturate-150;
+  }
+
+  /* 细网格背景：跟随主题，暗色下自动变成浅色细线 */
+  .grid-lines {
+    background-image: linear-gradient(to right, rgb(var(--c-ink) / 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(var(--c-ink) / 0.05) 1px, transparent 1px);
+    background-size: 72px 72px;
+  }
+
+  /* 光环的镂空遮罩：中间（文字、卡片、气泡所在）挖掉，只在四周空白处留光环。
+     用椭圆渐变而不是硬边矩形——边界是渐隐的，看不出方块印子 */
+  .rings-vignette {
+    -webkit-mask-image: radial-gradient(ellipse 72% 60% at 50% 46%, transparent 62%, #000 100%);
+    mask-image: radial-gradient(ellipse 72% 60% at 50% 46%, transparent 62%, #000 100%);
+  }
+
+  .hairline {
+    @apply border-hairline;
+  }
+
+  /* 等宽小标签 */
+  .tag-mono {
+    @apply font-mono text-label uppercase tracking-[0.18em] text-muted;
+  }
+
+  .link-underline {
+    @apply relative inline-block after:absolute after:-bottom-0.5 after:left-0 after:h-px after:w-0 after:bg-accent after:transition-all after:duration-500 after:ease-smooth hover:after:w-full;
+  }
+
+  .btn-outline {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-ink/15 px-7 py-3.5 text-sm font-medium text-ink transition-all duration-500 ease-smooth hover:border-accent hover:bg-accent hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 active:scale-[0.98];
+  }
+
+  .btn-solid {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-black px-7 py-3.5 text-sm font-medium text-white transition-all duration-500 ease-smooth hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 active:scale-[0.98];
+  }
+
+  /* ---- 整页线性滚动：只有整屏区块（首屏 / 个人介绍 / 联系方式）占满一屏 ---- */
+  .screen-block {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  /* 整屏区块的内容安全区：给底部「继续下滑」提示留位置 */
+  .screen-pad {
+    @apply pb-28 pt-12 md:pb-24 md:pt-16;
+  }
+
+  /* 页尾不再撑满一屏：内容多高就多高，底部不留一大块空屏 */
+  #contact.screen-block {
+    min-height: 0;
+  }
+
+  /* 首屏视频不占满：留出一截下一屏，让人一眼看到下面还有内容 */
+  #reel.screen-block {
+    min-height: 80vh;
+    min-height: 80dvh;
+  }
+
+  /* ---- 作品图入场：苹果式「深浮起 + 轻微放大 + 去模糊」 ----
+     每张图滚进视口时播放一次，图与图之间留一点错峰 */
+  .shot-in {
+    opacity: 0;
+    transform: translateY(52px) scale(0.982);
+    filter: blur(6px);
+    will-change: transform, opacity, filter;
+  }
+
+  .shot-in[data-in='true'] {
+    animation: shot-apple 1.1s cubic-bezier(0.16, 1, 0.3, 1) var(--shot-delay, 0ms) forwards;
+  }
+
+  /* 跳转时被跳过的图：不补动画，直接显示 */
+  .shot-in[data-instant='true'] {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    animation: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .shot-in {
+      opacity: 1;
+      transform: none;
+      filter: none;
+    }
+
+    .shot-in[data-in='true'] {
+      animation: none;
+    }
+  }
+
+}
+
+@keyframes shot-apple {
+  from {
+    opacity: 0;
+    transform: translateY(52px) scale(0.982);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .mask-fade-b {
+    mask-image: linear-gradient(to bottom, #000 60%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent 100%);
+  }
+}
+
+/* ==========================================================================
+   手机竖屏 320~480px
+   写在所有 @layer 之外：unlayered 规则天然胜过 @layer components，
+   因此不必改动桌面端的任何既有声明就能覆盖它们。
+   ========================================================================== */
+
+/* 手机上作品图的交错滑入：横向位移 + 轻微上浮 + 去模糊。
+   --shot-dir 由 figure 内联提供（奇数 -1 从左、偶数 1 从右） */
+@keyframes shot-slide {
+  from {
+    opacity: 0;
+    transform: translate3d(calc(var(--shot-dir, 1) * 26px), 14px, 0) scale(0.985);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@media (max-width: 480px) {
+  body {
+    -webkit-tap-highlight-color: transparent;
+    /* 用 clip 而不是 hidden：clip 不产生滚动容器，sticky 才不会被废掉 */
+    overflow-x: clip;
+  }
+
+  /* 高度交给内容自然撑开，长内容不再被裁 */
+  .screen-block {
+    min-height: 0;
+  }
+
+  /* 首屏视频按屏宽等比显示，不再强制占屏（视频只有 211px 高时上下不再留一大块空屏） */
+  #reel.screen-block {
+    min-height: 0;
+  }
+
+  /* 容器左右留白至少吃掉安全区 */
+  .container-page,
+  .container-wide {
+    padding-left: max(1.25rem, env(safe-area-inset-left));
+    padding-right: max(1.25rem, env(safe-area-inset-right));
+  }
+
+  /* 窄屏把光环的镂空放宽，否则光环被挖得只剩边角 */
+  .rings-vignette {
+    -webkit-mask-image: radial-gradient(ellipse 92% 78% at 50% 46%, transparent 70%, #000 100%);
+    mask-image: radial-gradient(ellipse 92% 78% at 50% 46%, transparent 70%, #000 100%);
+  }
+
+  /* ---- 作品图：手机上从纵向浮起改为左右交错滑入 ----
+     位移走 transform（纯合成层），并把 blur 从 6px 降到 2px 把 GPU 预算让出来 */
+  .shot-in {
+    transform: translate3d(calc(var(--shot-dir, 1) * 26px), 14px, 0) scale(0.985);
+    filter: blur(2px);
+  }
+
+  .shot-in[data-in='true'] {
+    animation-name: shot-slide;
+    animation-duration: 0.85s;
+  }
+
+  /* 锚点跳转补偿吸顶小节条的高度，目标图不会被盖住 */
+  [data-shot] {
+    scroll-margin-top: calc(60px + env(safe-area-inset-top));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .shot-in {
+      opacity: 1;
+      transform: none;
+      filter: none;
+    }
+
+    .shot-in[data-in='true'] {
+      animation: none;
+    }
+  }
+}

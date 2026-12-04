@@ -1,0 +1,77 @@
+# 吴元畅 · UI/UX 设计师作品集
+
+> 这是 `vibe coding` 的**副本**，原项目完整保留，可随时对比/回退。
+> 页面结构：封面图 → 个人介绍图 → 项目目录图 → 三个项目展示 → 封底图。
+
+## 页面结构（整页线性滚动，不做吸附翻屏）
+
+| 区块 | 内容 |
+| --- | --- |
+| `#reel` 封面 | `0.0.png` 整页图（Design in Motion） |
+| `#profile` 个人介绍 | `0.1.png` 整页图（自我介绍 / 个人信息 / 经历 / 二维码） |
+| `#projects` 项目目录 | `0.2.png` 整页图；三张卡上盖透明热区，点击进对应项目 |
+| `#yixiaoyuan` 易校园 | 左小节导航（12 条，吸顶）+ 右侧 12 张作品图连续下滑 |
+| `#jd-back-to-school` 京东 | 左小节导航（11 条，吸顶）+ 右侧 11 张作品图 |
+| `#unicus` UNICUS | 左小节导航（13 条，吸顶）+ 右侧 13 张作品图 |
+| `#contact` 封底 | `37.png` 整页图（感谢观看 / 联系方式） |
+
+- 封面、个人介绍、项目目录、封底现在都是整页图片，不再使用首屏视频、技能气泡、弹跳卡片和 Folder 翻页组件。
+- 项目目录图的三张卡从左到右对应 **UNICUS → 易校园 → 京东**；热区只负责跳转，不改变图片外观。
+- **进入项目后没有任何文字介绍**：从第一张图开始直接铺图。
+- 项目区的左导航由图片自动生成（一张图一个小节，标签取图注前 8 字），点击定位、滚动联动高亮。
+- 左导航像飞书文档大纲：**在项目区间内吸顶**（`sticky`，高亮跟着换），离开该项目后随页面滚走；没有边框和底框。
+- 作品图**按原始比例铺满右侧内容区**（宽度拉满、高度不限），像长图一样连续往下滚，右侧一直铺到屏幕边缘。
+- 窄屏（<1024px）导航降级为顶部横向小标签，图片左右全宽铺满。
+- 图片入场用苹果式的「浮起 + 轻微放大 + 去模糊」，进入视口时播放一次，相邻两张错峰 70ms（`index.css` 的 `shot-apple`）。
+
+## 交互
+
+- 右下角悬浮按钮：在某个项目展示区内时「回到项目」定位到该项目开头，不在项目区时「回到顶部」定位到页面最上面
+- 键盘 ↑ / ↓ / PageUp / PageDown / 空格 翻一屏，Home / End 回首尾
+- 带 hash 打开（刷新 / 分享链接）时定位到对应区块
+- 项目区图片全部直接加载（不懒加载），保证锚点定位和滚动位置不跳动
+
+## 本地预览
+
+```bash
+npm install
+npm run dev     # 默认 http://localhost:5173
+```
+
+```bash
+npm run build   # 生产构建
+npm run preview # 预览构建结果
+npm run assets  # 素材变更后重新压缩
+```
+
+## 目录
+
+```
+src/data/site.js                ← 文案 + 图片清单，改内容只改这里
+src/pages/ScrollPage.jsx        ← 页面编排、键盘翻屏、hash 定位、悬浮跳转
+src/sections/
+  ReelScreen.jsx                ← 封面整页图
+  ProfileScreen.jsx             ← 个人介绍整页图
+  ProjectsScreen.jsx            ← 项目目录整页图 + 三个透明热区
+  ProjectGallery.jsx            ← 项目展示区：左小节导航 + 右图片列表
+  ContactSection.jsx            ← 封底整页图
+src/components/
+  ScreenShell.jsx               ← 整屏外壳（至少一屏高 + 下滑提示）
+  Reveal.jsx                     ← 进入视口浮现
+src/index.css                   ← .container-page / .screen-block / .screen-pad
+```
+
+`src/components/` 下仍保留原交互组件源码（BubbleMenu / BounceCards / Folder 等），当前页面未引用，可随时回退。
+
+## 素材与性能
+
+- 页面使用的 40 张高清 PNG（约 120MB）已压成 WebP（约 6MB），长边 2560、质量 80；H5 长图单独限 1600 宽
+- 素材源为 `桌面/作品集/111111`（`1.png → 03.webp` … `23.png → 25.webp`）与 `桌面/作品集/12.03完整版本`：
+  - 整页图：`0.0 → cover.webp`、`0.1 → profile.webp`、`0.2 → projects.webp`、`37 → back-cover.webp`
+  - 项目图：`1、2、3、4.0、4.1、6～13 → 26.webp … 38.webp`（目录里没有单独的 `5.png`）
+- 运行 `npm run assets` 可重新生成全部 WebP
+
+## 待确认（搜索 TODO）
+
+- `contact.email` / `wechat` / `qq` / `phone`：旧数据仍留在 `site.js`，封底图里已写联系方式，复制交互已移除
+- 项目里的 37.5% / 63.7% 等数据来自 OCR，需对照素材复核
