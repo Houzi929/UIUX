@@ -1,7 +1,7 @@
 # 吴元畅 · UI/UX 设计师作品集
 
 > 这是 `vibe coding` 的**副本**，原项目完整保留，可随时对比/回退。
-> 页面结构：封面视频 → 个人介绍图 → 项目目录图 → 三个项目展示 → 封底图。
+> 页面结构：封面视频 → 个人介绍图 → 蓝色文件夹项目目录 → 三个项目展示 → 封底图。
 
 ## 页面结构（整页线性滚动，不做吸附翻屏）
 
@@ -9,14 +9,14 @@
 | --- | --- |
 | `#reel` 封面 | `public/assets/cover.mp4` 视频（1280×720 / 6.08s / 静音自动循环），`cover.webp` 作为加载海报 |
 | `#profile` 个人介绍 | `0.0.png` 整页图（自我介绍 / 个人信息 / 经历 / 二维码） |
-| `#projects` 项目目录 | `0.png` 整页图；三张卡上盖透明热区，点击进对应项目 |
+| `#projects` 项目目录 | 蓝色文件夹交互；桌面/平板一个文件夹展开 3 张项目卡，手机端 3 个文件夹纵向排列 |
 | `#unicus` UNICUS 独立站 | 左小节导航（13 条，吸顶）+ 右侧 13 张作品图连续下滑 |
 | `#yixiaoyuan` 易校园 | 左小节导航（12 条，吸顶）+ 右侧 12 张作品图 |
 | `#jd-back-to-school` 京东 | 左小节导航（11 条，吸顶）+ 右侧 11 张作品图 |
 | `#contact` 封底 | `37.png` 整页图（感谢观看 / 联系方式） |
 
-- 封面使用 MP4 视频静音自动循环播放；个人介绍、项目目录、封底为整页图片。技能气泡、弹跳卡片和 Folder 翻页组件当前未使用。
-- 项目顺序为 **UNICUS 独立站 → 易校园 → 京东**。项目目录图（`0.png`）三张卡从左到右正是这个顺序；热区只负责跳转，不改变图片外观。
+- 封面使用 MP4 视频静音自动循环播放；个人介绍、封底为整页图片；项目目录恢复为之前的蓝色文件夹交互。
+- 项目顺序为 **UNICUS 独立站 → 易校园 → 京东**。文件夹滚入视口后自动展开，也可以点击手动开合；点击卡片进入对应项目。
 - **进入项目后没有任何文字介绍**：从第一张图开始直接铺图。
 - 项目区的左导航由图片自动生成（一张图一个小节，标签取图注前 8 字），点击定位、滚动联动高亮。
 - 左导航像飞书文档大纲：**在项目区间内吸顶**（`sticky`，高亮跟着换），离开该项目后随页面滚走；没有边框和底框。
@@ -52,16 +52,17 @@ src/pages/ScrollPage.jsx        ← 页面编排、键盘翻屏、hash 定位、
 src/sections/
   ReelScreen.jsx                ← 封面视频（poster 使用 cover.webp）
   ProfileScreen.jsx             ← 个人介绍整页图
-  ProjectsScreen.jsx            ← 项目目录整页图 + 三个透明热区
+  ProjectsScreen.jsx            ← 蓝色文件夹项目目录 + 项目卡片
   ProjectGallery.jsx            ← 项目展示区：左小节导航 + 右图片列表
   ContactSection.jsx            ← 封底整页图
 src/components/
   ScreenShell.jsx               ← 整屏外壳（至少一屏高 + 下滑提示）
   Reveal.jsx                     ← 进入视口浮现
+  Folder.jsx / Folder.css       ← 蓝色文件夹展开、卡片抽出与拖拽惯性交互
 src/index.css                   ← .container-page / .screen-block / .screen-pad
 ```
 
-`src/components/` 下仍保留原交互组件源码（BubbleMenu / BounceCards / Folder 等），当前页面未引用，可随时回退。
+`src/components/` 下仍保留原交互组件源码（BubbleMenu / BounceCards 等）；Folder 已重新用于项目目录页。
 
 ## 素材与性能
 

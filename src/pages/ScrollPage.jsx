@@ -55,7 +55,7 @@ function documentTop(element) {
   return top
 }
 
-// 整页线性滚动：封面图 → 个人介绍图 → 项目目录图 → 三个项目展示区 → 封底图
+// 整页线性滚动：封面视频 → 个人介绍图 → 蓝色文件夹项目目录 → 三个项目展示区 → 封底图
 export default function ScrollPage() {
   const [currentGallery, setCurrentGallery] = useState(null)
   const isPhone = useIsPhone()
