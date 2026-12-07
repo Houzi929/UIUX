@@ -25,13 +25,13 @@ function ProjectCard({ project }) {
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col p-2 max-[480px]:p-3 md:p-3.5">
-        <p className="hidden font-mono text-[9px] uppercase tracking-[0.14em] text-muted max-[480px]:block md:block">
+        <p className="hidden font-mono text-[9px] uppercase tracking-[0.14em] text-muted md:block">
           {project.en}
         </p>
-        <h3 className="text-[12px] font-semibold leading-snug tracking-tight text-ink max-[480px]:mt-1 max-[480px]:text-[15px] md:mt-1 md:text-[15px]">
+        <h3 className="line-clamp-2 text-[12px] font-semibold leading-snug tracking-tight text-ink max-[480px]:mt-1 max-[480px]:text-[13px] md:mt-1 md:text-[15px]">
           {project.title}
         </h3>
-        <p className="mt-1 hidden text-[10.5px] leading-[1.6] text-subtle max-[480px]:block max-[480px]:text-[12px] max-[480px]:line-clamp-2 md:line-clamp-3 md:block">
+        <p className="mt-1 hidden text-[10.5px] leading-[1.6] text-subtle md:line-clamp-3 md:block">
           {project.oneLiner}
         </p>
         <span className="mt-auto flex items-center gap-1 pt-1 text-[10px] font-medium text-accent max-[480px]:pt-2 max-[480px]:text-[12px] md:pt-2 md:text-[11px]">
@@ -47,7 +47,7 @@ function ProjectCard({ project }) {
 }
 
 // 单个蓝色文件夹：滚进视口后自动展开，也可以手动点击开合。
-function ProjectFolder({ items, label, introProjects, size, isPhone }) {
+function ProjectFolder({ items, label, introProjects, size, isPhone, layout }) {
   const [open, setOpen] = useState(false)
   const folderRef = useRef(null)
 
@@ -62,7 +62,7 @@ function ProjectFolder({ items, label, introProjects, size, isPhone }) {
           setOpen(false)
           return
         }
-        timer = setTimeout(() => setOpen(true), isPhone ? 900 : 2200)
+        timer = setTimeout(() => setOpen(true), isPhone ? 450 : 2200)
       },
       { threshold: 0.45 },
     )
@@ -87,15 +87,16 @@ function ProjectFolder({ items, label, introProjects, size, isPhone }) {
         color="#2563eb"
         paperColor="#ffffff"
         tabPosition="right"
-        layout="spread"
+        layout={layout}
         size={size}
         theme="light"
         zoomOnClick={false}
         draggable={false}
         closeOnOutsideClick={false}
         peek={!isPhone}
-        tilt={isPhone ? 0.2 : 0.4}
-        bounce={isPhone ? 0.3 : 0.5}
+        tilt={isPhone ? 0.12 : 0.4}
+        bounce={isPhone ? 0.22 : 0.5}
+        speed={isPhone ? 1.35 : 1}
       />
 
       {/* 没翻开时，蓝色封面上直接写项目说明；翻开后随封盖一起淡出 */}
@@ -121,7 +122,7 @@ function ProjectFolder({ items, label, introProjects, size, isPhone }) {
 }
 
 // 第 3 屏：项目目录。恢复之前的蓝色文件夹交互。
-// 桌面/平板一个文件夹装 3 张项目卡；手机端拆成 3 个文件夹纵向排列，保证卡片可读、可点。
+// 所有设备统一用一个文件夹装 3 张项目卡；手机端改为横向整齐展开，动画更快更轻。
 export default function ProjectsScreen({ index, active }) {
   const [contentWidth, setContentWidth] = useState(0)
   const measureRef = useRef(null)
@@ -142,12 +143,13 @@ export default function ProjectsScreen({ index, active }) {
     return () => ro.disconnect()
   }, [])
 
-  // 文件夹展开后的总跨度约为 224 × 2.3 × size，用可用宽度反推，避免平板/窄屏裁切。
-  // 手机端每个文件夹只放 1 张卡，可以单独按宽度放到更舒服的尺寸。
+  // 桌面 spread 展开总跨度约 224 × 2.3 × size；手机 row 展开约 224 × 1.4 × size。
+  // 用可用宽度反推，避免平板/窄屏裁切。
   const folderSize = isPhone
-    ? Math.min(1.35, Math.max(1, (contentWidth || 350) / 280))
+    ? Math.min(1, Math.max(0.74, (contentWidth || 350) / 345))
     : Math.min(2.05, Math.max(0.78, (contentWidth || 1200) / 515))
-  const groups = isPhone ? projects.map((project) => [project]) : [projects]
+  const groups = [projects]
+  const folderLayout = isPhone ? 'row' : 'spread'
 
   return (
     <ScreenShell id="projects" index={index} active={active} hint="继续下滑 · 浏览项目">
@@ -158,15 +160,16 @@ export default function ProjectsScreen({ index, active }) {
         className="container-page relative flex flex-1 flex-col justify-center py-10"
       >
         <Reveal className={`flex flex-1 items-center justify-center ${isPhone ? 'pt-4' : 'pt-14'}`}>
-          <div className={`flex w-full flex-col items-center ${isPhone ? 'gap-10' : ''}`}>
+          <div className="flex w-full flex-col items-center">
             {groups.map((group) => (
               <ProjectFolder
-                key={isPhone ? group[0].id : 'all-projects'}
+                key="all-projects"
                 items={group}
-                label={isPhone ? `PROJECT ${group[0].index}` : 'PROJECTS'}
+                label="PROJECTS"
                 introProjects={group}
                 size={folderSize}
                 isPhone={isPhone}
+                layout={folderLayout}
               />
             ))}
 

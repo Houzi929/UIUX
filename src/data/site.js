@@ -101,6 +101,7 @@ export const hero = {
 export const introImages = {
   coverVideo: '/assets/cover.mp4',
   cover: '/assets/cover.webp',
+  coverLabels: '/assets/cover-labels.png',
   profile: '/assets/profile.webp',
   projects: '/assets/projects.webp',
   backCover: '/assets/back-cover.webp',
