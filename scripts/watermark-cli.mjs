@@ -8,13 +8,16 @@ const ROOT = path.resolve(process.cwd())
 const ASSETS = path.join(ROOT, 'public', 'assets')
 const mode = process.argv[2] || 'embed'
 
+// 无引用的遗留文件，线上保持无水印，避免每次重建产生无意义差异
+const SKIP = new Set(['hero-poster.webp'])
+
 function listImages() {
   const out = []
   const walk = (dir) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       const p = path.join(dir, e.name)
       if (e.isDirectory()) walk(p)
-      else if (/\.webp$/i.test(e.name)) out.push(p)
+      else if (/\.webp$/i.test(e.name) && !SKIP.has(e.name)) out.push(p)
     }
   }
   walk(ASSETS)

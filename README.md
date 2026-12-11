@@ -97,18 +97,20 @@ src/index.css                   ← .container-page / .screen-block / .screen-pa
 - 只看数字不计数：访问 `https://uiuxzp.netlify.app/api/visit?read=1`，返回 `{"total":N,"today":M}`。
 - 本地开发没有 Functions，前端会静默隐藏计数，不影响页面。
 
-## 内容保护（隐藏式，访客无感）
+## 内容保护（访客基本无感）
 
 采用「劝阻 + 溯源 + 访问控制 + 版权声明」四层，**不弹窗、不提示、不加可见遮罩**，正常浏览与交互完全不受影响。必须说明：**纯静态站点无法 100% 防下载**，浏览器能渲染的内容理论上都能被保存；这套方案的目标是抬高搬运门槛、让盗用可举证，而不是绝对阻止。
+
+水印内容为**姓名 + 邮箱**：`吴元畅 WU YUANCHANG · 326099685@qq.com`。可见文字用「亮度自适应」方式叠加——亮背景压暗、暗背景提亮，恒定约 26/255 的对比差，因此白底页面和深色页面都能隐约读到，且不引入彩色、不遮挡画面内容；盲水印载荷与 EXIF Copyright/Artist 同步写入同样的姓名和邮箱。
 
 | 层 | 实现 | 说明 |
 | --- | --- | --- |
 | ① 劝阻 | `src/lib/protect.js` + `index.css` | 只拦图片/视频上的右键、拖拽、选中、长按菜单，以及 Ctrl+S / Ctrl+U / F12 / PrintScreen；空白处右键仍可用，不影响翻译、复制链接等浏览器功能。调试时地址加 `?noprotect=1` 可临时停用 |
-| ② 溯源 | `scripts/watermark.mjs` | 每张 WebP 内嵌三种标记：patchwork 盲水印（8×8 块组均值差编码，跳块嵌入 `stride=12`、`delta=24`）、极淡斜向平铺文字（举证时增强对比度可读）、EXIF Copyright/Artist 元数据。40 张图合计 4.86MB → 5.60MB（约 +15%） |
+| ② 溯源 | `scripts/watermark.mjs` | 每张 WebP 内嵌三种标记：patchwork 盲水印（8×8 块组均值差编码，跳块嵌入 `stride=12`、`delta=24`）、亮度自适应斜向平铺文字（姓名 + 邮箱，白底/黑底均隐约可见，举证时增强对比度更清晰）、EXIF Copyright/Artist 元数据。40 张图合计 4.83MB → 5.87MB（约 +21%） |
 | ③ 访问控制 | `netlify/edge-functions/guard-assets.js` | Edge Function 在 CDN 缓存前拦截 `/assets/*`：`Referer` 白名单（本站 / 部署预览 / 本地）、拒绝地址栏直接打开图片、拒绝命令行/爬虫直链、对可疑请求按 IP 哈希做 60 秒 300 次的限流（存在 `portfolio-guard` store）。**全程 fail-open**，任何异常都放行，不会让图片挂掉 |
 | ④ 版权声明 | `index.html` / `public/robots.txt` | author / copyright meta、`noimageindex`、robots 声明权属与授权投诉邮箱 |
 
-**举证流程**：拿到疑似盗用的图片 → `npm run watermark:check <图片>` 尝试还原盲水印文本；若对方做过缩放/二次压缩导致盲水印失效（块网格被打乱，预期内），用 `npm run watermark:reveal <图片> <输出.png>` 导出增强图，斜向重复的「吴元畅 / uiuxzp.netlify.app」文字仍可辨认，配合 EXIF 元数据作为权属证据。
+**举证流程**：拿到疑似盗用的图片 → `npm run watermark:check -- <图片>` 尝试还原盲水印文本；若对方做过缩放/二次压缩导致盲水印失效（块网格被打乱，预期内），用 `npm run watermark:reveal -- <图片> <输出.png>` 导出增强图，斜向重复的「吴元畅 WU YUANCHANG · 326099685@qq.com」文字仍可辨认，配合 EXIF 元数据作为权属证据。
 
 **额度**：全部在 Netlify 免费计划内，无需新服务、无需信用卡，域名不变。Edge Function 每次 `/assets/*` 请求调用一次，正常浏览带合法 Referer 时零存储开销。
 

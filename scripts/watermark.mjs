@@ -1,10 +1,10 @@
 // ============================================================================
 // 版权水印核心模块（纯 Node + sharp，无需 Python / OpenCV）
 //
-// 三层水印，全部「隐藏」——不影响正常浏览观感：
-//  1) 近不可见平铺文字：极淡（alpha 约 7/255）斜向重复铺满整图，
-//     人眼在正常观看距离下几乎无感；裁剪、压缩、截图后仍在，
-//     把对比度拉满即可读出，用于举证。
+// 三层水印，不影响正常浏览观感：
+//  1) 亮度自适应平铺文字：按背景低频亮度决定明暗方向（亮区压暗、暗区提亮），
+//     恒定约 26/255 的对比差，白底与黑底页面都能隐约看到名字 + 邮箱；
+//     不引入彩色、不遮挡内容，裁剪、压缩、截图后仍在，可放大对比度举证。
 //  2) Patchwork 盲水印：按固定种子在 8x8 块内选两组像素，
 //     用「组均值差的正负」编码 1 bit，重复嵌入 + 多数投票。
 //     块均值属于低频信息，对 WebP 有损压缩比 LSB 稳健得多。
@@ -18,10 +18,16 @@ import fs from 'node:fs'
 import path from 'node:path'
 import sharp from 'sharp'
 
-export const WATERMARK_TEXT = '© WU YUANCHANG 2026 · UI/UX PORTFOLIO · ALL RIGHTS RESERVED'
-export const WATERMARK_KEY = 'wyc-portfolio-wm-v1'
+// 水印内容：姓名 + 邮箱（用户指定）
 export const OWNER = '吴元畅 WU YUANCHANG'
+export const EMAIL = '326099685@qq.com'
 export const SITE = 'https://uiuxzp.netlify.app/'
+export const VISIBLE_TEXT = `${OWNER}  ·  ${EMAIL}`
+export const WATERMARK_TEXT = `${OWNER} · ${EMAIL} · © 2026 All rights reserved`
+export const WATERMARK_KEY = 'wyc-portfolio-wm-v1'
+
+// 可见水印的对比强度（0-255）。26 ≈ 10%，正常观看距离下很淡但白底/黑底都可辨。
+export const WATERMARK_CONTRAST = 26
 
 // 盲水印载荷：长度头(16bit) + UTF-8 字节，末尾补 16bit 校验和
 export function payload() {
@@ -170,18 +176,30 @@ export function decodeWatermark(bits) {
   return body.toString('utf8')
 }
 
-/** 生成极淡的斜向平铺文字水印图层（PNG buffer） */
+/**
+ * 生成斜向平铺文字的「覆盖率图层」：返回整图尺寸的 raw RGBA。
+ * RGB 恒为白色，A 为文字笔画覆盖率（含抗锯齿），后续由亮度自适应决定实际明暗。
+ */
 export async function watermarkTile(width, height) {
   const fontSize = Math.max(14, Math.round(Math.min(width, height) / 42))
-  const text = `${OWNER}  ·  ${SITE}`
-  const pad = Math.round(fontSize * 1.6)
-  const tw = Math.max(220, Math.round(text.length * fontSize * 0.62)) + pad * 2
-  const th = fontSize * 3
+  const text = VISIBLE_TEXT
+  const angle = 24
+  const rad = (angle * Math.PI) / 180
+  // 中文按全宽、其余按 0.62 倍估算，再留 15% 余量，保证渲染宽度不小于实际
+  let estimate = 0
+  for (const ch of text) estimate += /[\u2e80-\uffef]/.test(ch) ? fontSize : fontSize * 0.62
+  const textW = Math.ceil(estimate * 1.15)
+  const textH = Math.ceil(fontSize * 1.3)
+  // 瓦片尺寸取旋转后的完整包围盒，避免斜排文字被 SVG 边界裁成片段
+  const boxW = Math.ceil(textW * Math.cos(rad) + textH * Math.sin(rad))
+  const boxH = Math.ceil(textW * Math.sin(rad) + textH * Math.cos(rad))
+  const pad = Math.round(fontSize * 0.9)
+  const tw = Math.max(320, boxW) + pad * 2
+  const th = Math.max(80, boxH) + pad * 2
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${tw}" height="${th}">
   <text x="50%" y="50%" text-anchor="middle" dominant-baseline="central"
-    font-family="Arial, Helvetica, sans-serif" font-size="${fontSize}"
-    fill="#ffffff" fill-opacity="0.055" stroke="#000000" stroke-opacity="0.045"
-    stroke-width="0.4" transform="rotate(-24 ${tw / 2} ${th / 2})">${text}</text>
+    font-family="Microsoft YaHei, Arial, Helvetica, sans-serif" font-size="${fontSize}"
+    fill="#ffffff" transform="rotate(-${angle} ${tw / 2} ${th / 2})">${text}</text>
 </svg>`
   const tile = await sharp(Buffer.from(svg)).png().toBuffer()
   const rows = Math.ceil(height / th) + 1
@@ -194,25 +212,58 @@ export async function watermarkTile(width, height) {
   }
   return sharp({ create: { width, height, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
     .composite(composites)
-    .png()
+    .raw()
     .toBuffer()
 }
 
+/** 低频亮度图（模糊后的灰度），用于决定水印在每个位置该压暗还是提亮 */
+export async function lowFrequencyLuma(rawBuf, width, height) {
+  const { data, info } = await sharp(rawBuf, { raw: { width, height, channels: 4 } })
+    .greyscale()
+    .blur(18)
+    .raw()
+    .toBuffer({ resolveWithObject: true })
+  return { data, channels: info.channels }
+}
+
+/**
+ * 亮度自适应叠加：亮背景上让文字压暗，暗背景上让文字提亮。
+ * 偏移方向由低频亮度平滑过渡，不改变色相，只做 ±contrast 的亮度微调。
+ */
+export function blendAdaptive(base, coverage, luma, lumaChannels, contrast = WATERMARK_CONTRAST) {
+  const out = Buffer.from(base)
+  const pixels = base.length / 4
+  for (let i = 0; i < pixels; i += 1) {
+    const a = coverage[i * 4 + 3] / 255
+    if (a <= 0.002) continue
+    const L = luma[i * lumaChannels]
+    // 128 为分界，24 级灰度过渡带内平滑换向，避免出现明显分界线
+    const s = Math.max(-1, Math.min(1, (128 - L) / 24))
+    const offset = contrast * s * a
+    if (offset === 0) continue
+    const o = i * 4
+    for (let c = 0; c < 3; c += 1) out[o + c] = Math.max(0, Math.min(255, out[o + c] + offset))
+  }
+  return out
+}
+
 /** 给单张图片加全部三层水印，覆盖写回原路径 */
-export async function applyWatermark(file, { delta = 24, stride = 12 } = {}) {
+export async function applyWatermark(file, { delta = 24, stride = 12, contrast = WATERMARK_CONTRAST } = {}) {
   const image = sharp(file)
   const meta = await image.metadata()
   const { width, height } = meta
   const base = await image.rotate().ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+  const w = base.info.width, h = base.info.height
   const bits = payloadBits()
-  const marked = embedBits(base.data, base.info.width, base.info.height, bits, { delta, stride })
-  const overlay = await watermarkTile(base.info.width, base.info.height)
+  const marked = embedBits(base.data, w, h, bits, { delta, stride })
+  const coverage = await watermarkTile(w, h)
+  const luma = await lowFrequencyLuma(marked, w, h)
+  const final = blendAdaptive(marked, coverage, luma.data, luma.channels, contrast)
   const tmp = `${file}.wm.tmp`
-  await sharp(marked, { raw: { width: base.info.width, height: base.info.height, channels: 4 } })
-    .composite([{ input: overlay, blend: 'over' }])
+  await sharp(final, { raw: { width: w, height: h, channels: 4 } })
     .withMetadata({
       exif: {
-        IFD0: { Copyright: `© 2026 ${OWNER}. All rights reserved. ${SITE}`, Artist: OWNER },
+        IFD0: { Copyright: `© 2026 ${OWNER}. ${EMAIL}. All rights reserved.`, Artist: OWNER },
       },
     })
     .webp({ quality: 82, effort: 5 })
