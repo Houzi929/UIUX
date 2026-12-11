@@ -42,7 +42,16 @@ npm run dev     # 默认 http://localhost:5173
 ```bash
 npm run build   # 生产构建
 npm run preview # 预览构建结果
-npm run assets  # 素材变更后重新压缩
+npm run assets  # 素材变更后重新压缩并自动重新嵌入水印
+```
+
+水印工具（详见下文「内容保护」）：
+
+```bash
+npm run watermark          # 给 public/assets 下所有 WebP 重新嵌入水印
+npm run watermark:check    # 盲水印提取校验（前 6 张）
+npm run watermark:attack   # 模拟缩放 + 二次压缩后的鲁棒性测试
+npm run watermark:reveal <图片> <输出.png>   # 导出举证增强图
 ```
 
 ## 目录
@@ -62,7 +71,11 @@ src/components/
   Folder.jsx / Folder.css       ← 蓝色文件夹展开、卡片抽出与拖拽惯性交互
   VisitorCounter.jsx            ← 封底累计访客数
 src/lib/visitCounter.js         ← 访客数上报（只上报一次，不采集 IP / 设备）
+src/lib/protect.js              ← 静默劝阻层（禁图片右键/拖拽/长按/保存快捷键）
+scripts/watermark.mjs          ← 盲水印 + 极淡平铺文字 + EXIF 版权元数据
+scripts/watermark-cli.mjs      ← 水印批量/校验/举证命令
 netlify/functions/visit.mjs     ← 访客计数接口，数据存 Netlify Blobs
+netlify/edge-functions/guard-assets.js  ← 防盗链 / 限流守卫（/assets/*）
 src/index.css                   ← .container-page / .screen-block / .screen-pad
 ```
 
@@ -70,7 +83,7 @@ src/index.css                   ← .container-page / .screen-block / .screen-pa
 
 ## 素材与性能
 
-- 页面使用的 40 张高清 PNG（约 50MB）已压成 WebP（约 4.9MB），保持原 1920 宽、质量 80
+- 页面使用的 40 张高清 PNG（约 50MB）已压成 WebP（原约 4.9MB，嵌水印后约 5.6MB），保持原 1920 宽、质量 80/82
 - 素材源为 `桌面/作品集/12.04`，按展示顺序连续编号：
   - 整页图：`0.0.0 → cover.webp`、`0.0 → profile.webp`、`0 → projects.webp`、`37 → back-cover.webp`
   - 项目图：独立站 `1～13 → 01～13.webp`、易校园 `14～25 → 14～25.webp`、京东 `26～36 → 26～36.webp`
@@ -83,6 +96,21 @@ src/index.css                   ← .container-page / .screen-block / .screen-pa
 - 数据存在 Netlify Blobs 的 `portfolio-visits` store：`total` 为累计访客数，`day:YYYY-MM-DD` 为当日访客数，`ip:{hash}` 记录已见过的 IP。
 - 只看数字不计数：访问 `https://uiuxzp.netlify.app/api/visit?read=1`，返回 `{"total":N,"today":M}`。
 - 本地开发没有 Functions，前端会静默隐藏计数，不影响页面。
+
+## 内容保护（隐藏式，访客无感）
+
+采用「劝阻 + 溯源 + 访问控制 + 版权声明」四层，**不弹窗、不提示、不加可见遮罩**，正常浏览与交互完全不受影响。必须说明：**纯静态站点无法 100% 防下载**，浏览器能渲染的内容理论上都能被保存；这套方案的目标是抬高搬运门槛、让盗用可举证，而不是绝对阻止。
+
+| 层 | 实现 | 说明 |
+| --- | --- | --- |
+| ① 劝阻 | `src/lib/protect.js` + `index.css` | 只拦图片/视频上的右键、拖拽、选中、长按菜单，以及 Ctrl+S / Ctrl+U / F12 / PrintScreen；空白处右键仍可用，不影响翻译、复制链接等浏览器功能。调试时地址加 `?noprotect=1` 可临时停用 |
+| ② 溯源 | `scripts/watermark.mjs` | 每张 WebP 内嵌三种标记：patchwork 盲水印（8×8 块组均值差编码，跳块嵌入 `stride=12`、`delta=24`）、极淡斜向平铺文字（举证时增强对比度可读）、EXIF Copyright/Artist 元数据。40 张图合计 4.86MB → 5.60MB（约 +15%） |
+| ③ 访问控制 | `netlify/edge-functions/guard-assets.js` | Edge Function 在 CDN 缓存前拦截 `/assets/*`：`Referer` 白名单（本站 / 部署预览 / 本地）、拒绝地址栏直接打开图片、拒绝命令行/爬虫直链、对可疑请求按 IP 哈希做 60 秒 300 次的限流（存在 `portfolio-guard` store）。**全程 fail-open**，任何异常都放行，不会让图片挂掉 |
+| ④ 版权声明 | `index.html` / `public/robots.txt` | author / copyright meta、`noimageindex`、robots 声明权属与授权投诉邮箱 |
+
+**举证流程**：拿到疑似盗用的图片 → `npm run watermark:check <图片>` 尝试还原盲水印文本；若对方做过缩放/二次压缩导致盲水印失效（块网格被打乱，预期内），用 `npm run watermark:reveal <图片> <输出.png>` 导出增强图，斜向重复的「吴元畅 / uiuxzp.netlify.app」文字仍可辨认，配合 EXIF 元数据作为权属证据。
+
+**额度**：全部在 Netlify 免费计划内，无需新服务、无需信用卡，域名不变。Edge Function 每次 `/assets/*` 请求调用一次，正常浏览带合法 Referer 时零存储开销。
 
 ## 待确认（搜索 TODO）
 

@@ -1,0 +1,9 @@
+/* 静默内容防护的样式部分（逻辑见 src/lib/protect.js）。
+   独立成文件，避免与尚未决定上线的适配改动混在一起。 */
+img,
+video,
+[data-protected] {
+  -webkit-user-drag: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}

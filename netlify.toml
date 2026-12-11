@@ -5,6 +5,9 @@
 [build.environment]
   NODE_VERSION = "20"
 
+# 正常放行的静态资源仍走 CDN 长期缓存；防盗链守卫是 Edge Function，
+# 声明在 netlify/edge-functions/guard-assets.js 的 inline config 里（path = "/assets/*"），
+# 按 Netlify 请求链顺序在缓存之前执行，因此不会被下面的缓存头绕过。
 [[headers]]
   for = "/assets/*"
   [headers.values]

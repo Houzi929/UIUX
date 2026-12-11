@@ -7,7 +7,11 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "assets": "node scripts/optimize-assets.mjs"
+    "assets": "node scripts/optimize-assets.mjs && node scripts/watermark-cli.mjs",
+    "watermark": "node scripts/watermark-cli.mjs",
+    "watermark:check": "node scripts/watermark-cli.mjs check",
+    "watermark:reveal": "node scripts/watermark-cli.mjs reveal",
+    "watermark:attack": "node scripts/watermark-cli.mjs attack"
   },
   "dependencies": {
     "@hugeicons/core-free-icons": "^4.3.5",
