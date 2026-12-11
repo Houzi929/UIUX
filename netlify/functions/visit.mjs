@@ -40,14 +40,6 @@ export default async (request) => {
   const today = dayKey()
   const dailyKey = `day:${today}`
 
-  // 临时维护入口：部署后调用一次清空测试数据，随后立即移除。
-  if (url.searchParams.get('reset') === 'r7Kp9Qw2Lm5Xv8Nc') {
-    await store.deleteAll()
-    await store.setJSON(TOTAL_KEY, 0)
-    await store.setJSON(dailyKey, 0)
-    return respond({ reset: true })
-  }
-
   const [totalRaw, todayRaw] = await Promise.all([
     store.get(TOTAL_KEY, { type: 'json' }),
     store.get(dailyKey, { type: 'json' }),
