@@ -8,8 +8,6 @@ const TOTAL_KEY = 'total'
 
 // 固定盐：hash 后不可逆，避免明文 IP 落库；换盐会让历史去重失效，不要随意改。
 const IP_SALT = 'wuyuanchang-portfolio-visitor-v1'
-// 临时维护入口：验证完成后会从代码中删除。
-const RESET_SECRET = 'c4M9xR2pL7wQ8nV5'
 
 function hashIp(ip) {
   return createHash('sha256').update(`${IP_SALT}:${ip}`).digest('hex')
@@ -44,12 +42,6 @@ export default async (request, context) => {
   ])
   let total = Number(totalRaw) || 0
   let todayCount = Number(todayRaw) || 0
-
-  // 临时：清空旧口径（Cookie 去重）数据，验证完成后从代码中删除
-  if (url.searchParams.get('reset') === RESET_SECRET) {
-    await store.deleteAll()
-    return respond({ reset: true })
-  }
 
   // 只读查询：自己随时看数字，不会产生新的访问记录
   if (readOnly || request.method === 'HEAD') {

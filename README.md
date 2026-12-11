@@ -78,9 +78,9 @@ src/index.css                   ← .container-page / .screen-block / .screen-pa
 
 ## 访客计数
 
-- 只统计**独立访客数**：首次访问由服务端写入匿名 Cookie（`uv_id`，一年有效），同一浏览器重复访问不重复计数；搜索引擎和爬虫不计入。
-- 不采集 IP、设备、地理位置、姓名等任何个人信息，浏览器端只调用一次 `/api/visit`。
-- 数据存在 Netlify Blobs 的 `portfolio-visits` store：`total` 为累计访客数，`day:YYYY-MM-DD` 为当日访客数。
+- 只统计**独立访客数**：按客户端 IP 去重（同一 IP 换浏览器、清 Cookie、无痕访问都只算 1 个）；搜索引擎和爬虫不计入。
+- 只存 IP 的 SHA-256 哈希（加固定盐）用于去重，**不存明文 IP**；不采集设备、地理位置、姓名等信息，浏览器端只调用一次 `/api/visit`。
+- 数据存在 Netlify Blobs 的 `portfolio-visits` store：`total` 为累计访客数，`day:YYYY-MM-DD` 为当日访客数，`ip:{hash}` 记录已见过的 IP。
 - 只看数字不计数：访问 `https://uiuxzp.netlify.app/api/visit?read=1`，返回 `{"total":N,"today":M}`。
 - 本地开发没有 Functions，前端会静默隐藏计数，不影响页面。
 
