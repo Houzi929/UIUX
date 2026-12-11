@@ -8,7 +8,13 @@
 // 3. 标注「需复核」的数字来自 OCR，可能与原件有出入，请对照素材确认。
 // ============================================================================
 
-const works = (n) => `/assets/works/${String(n).padStart(2, '0')}.webp`
+// 素材版本号：每次替换 public/assets 下的图片/视频后递增一次。
+// /assets/* 曾设 immutable 长期缓存，改内容不改 URL 时浏览器会一直用旧缓存，
+// 加版本参数可让所有访客立即拿到新素材（Edge Function 按 pathname 匹配，不受影响）。
+const ASSET_VERSION = '20261211b'
+const asset = (p) => `${p}?v=${ASSET_VERSION}`
+
+const works = (n) => asset(`/assets/works/${String(n).padStart(2, '0')}.webp`)
 
 // ---------------------------------------------------------------------------
 // 个人信息
@@ -99,12 +105,12 @@ export const hero = {
 
 // 首屏封面视频 + 整页替换图：封面海报 / 个人介绍 / 项目入口 / 封底
 export const introImages = {
-  coverVideo: '/assets/cover.mp4',
-  cover: '/assets/cover.webp',
-  coverLabels: '/assets/cover-labels.png',
-  profile: '/assets/profile.webp',
-  projects: '/assets/projects.webp',
-  backCover: '/assets/back-cover.webp',
+  coverVideo: asset('/assets/cover.mp4'),
+  cover: asset('/assets/cover.webp'),
+  coverLabels: asset('/assets/cover-labels.png'),
+  profile: asset('/assets/profile.webp'),
+  projects: asset('/assets/projects.webp'),
+  backCover: asset('/assets/back-cover.webp'),
 }
 
 // ---------------------------------------------------------------------------

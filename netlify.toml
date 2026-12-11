@@ -5,13 +5,17 @@
 [build.environment]
   NODE_VERSION = "20"
 
-# 正常放行的静态资源仍走 CDN 长期缓存；防盗链守卫是 Edge Function，
-# 声明在 netlify/edge-functions/guard-assets.js 的 inline config 里（path = "/assets/*"），
+# 不再用 immutable：素材会随版本更新，一年不可变缓存会让访客一直看到旧图。
+# 浏览器与 Netlify Edge 都改为「每次带 ETag 复核」：内容没变返回 304（几乎不耗流量），
+# 内容一变立刻拿到新文件，保证访客看到的永远是最新素材。
+# 配合 src/data/site.js 的 ASSET_VERSION 换 URL，可立即穿透旧访客已缓存的 immutable 图片。
+# 防盗链守卫声明在 netlify/edge-functions/guard-assets.js 的 inline config 里（path = "/assets/*"），
 # 按 Netlify 请求链顺序在缓存之前执行，因此不会被下面的缓存头绕过。
 [[headers]]
   for = "/assets/*"
   [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"
+    Cache-Control = "public, max-age=0, must-revalidate"
+    Netlify-CDN-Cache-Control = "public, max-age=0, must-revalidate"
 
 # 访客计数接口（只统计独立访客数，不采集 IP / 设备信息）
 [[redirects]]

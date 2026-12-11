@@ -83,11 +83,17 @@ src/index.css                   ← .container-page / .screen-block / .screen-pa
 
 ## 素材与性能
 
-- 页面使用的 40 张高清 PNG（约 50MB）已压成 WebP（原约 4.9MB，嵌水印后约 5.6MB），保持原 1920 宽、质量 80/82
+- 页面使用的 40 张高清 PNG（约 50MB）已压成 WebP（原约 4.83MB，嵌水印后约 5.87MB），保持原 1920 宽、质量 80/82
 - 素材源为 `桌面/作品集/12.04`，按展示顺序连续编号：
   - 整页图：`0.0.0 → cover.webp`、`0.0 → profile.webp`、`0 → projects.webp`、`37 → back-cover.webp`
   - 项目图：独立站 `1～13 → 01～13.webp`、易校园 `14～25 → 14～25.webp`、京东 `26～36 → 26～36.webp`
 - 封面视频为 `public/assets/cover.mp4`（约 1.8MB），原 `cover.webp` 保留作为 poster；运行 `npm run assets` 只重新生成 WebP，不会改动视频
+
+### 素材缓存与更新（保证访客看到最新版本）
+
+- **不要用 immutable**：早期 `/assets/*` 设过 `max-age=31536000, immutable`，导致素材换掉后老访客浏览器一年内都用旧图。现在 `netlify.toml` 改为 `Cache-Control` 与 `Netlify-CDN-Cache-Control` 都是 `public, max-age=0, must-revalidate`：每次带 ETag 复核，内容没变返回 304（几乎不耗流量），内容一变立刻拿新文件。
+- **换素材记得递增版本号**：`src/data/site.js` 的 `ASSET_VERSION`（当前 `20261211b`）会给所有素材 URL 加 `?v=...`。旧访客浏览器里已缓存的 immutable 图片无法由服务器远程清除，换 URL 是唯一能让他们立即刷新的办法；改完 `npm run assets` 后把版本号 +1 再提交即可。
+- 服务器无法主动清除访客浏览器缓存；本地自查可用 Ctrl+F5 强刷、无痕窗口，或 DevTools → Network → Disable cache。
 
 ## 访客计数
 
