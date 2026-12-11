@@ -57,7 +57,7 @@ export default async (request) => {
     return respond({ total, today: todayCount })
   }
 
-  const cookies = parseCookies(request.headers.get('cookie'))
+  const cookies = parseCookies(request.headers.get('cookie') || '')
   const existing = cookies[VISITOR_COOKIE]
   const isReturning = Boolean(existing && /^[0-9a-f]{32}$/i.test(existing))
   const visitorId = isReturning ? existing : crypto.randomUUID().replace(/-/g, '')
