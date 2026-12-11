@@ -30,6 +30,7 @@
 - 键盘 ↑ / ↓ / PageUp / PageDown / 空格 翻一屏，Home / End 回首尾
 - 带 hash 打开（刷新 / 分享链接）时定位到对应区块
 - 项目区图片全部直接加载（不懒加载），保证锚点定位和滚动位置不跳动
+- 封底显示累计访客数；只想看数字不产生新访问时，打开 `https://uiuxzp.netlify.app/api/visit?read=1`
 
 ## 本地预览
 
@@ -54,11 +55,14 @@ src/sections/
   ProfileScreen.jsx             ← 个人介绍整页图
   ProjectsScreen.jsx            ← 蓝色文件夹项目目录 + 项目卡片
   ProjectGallery.jsx            ← 项目展示区：左小节导航 + 右图片列表
-  ContactSection.jsx            ← 封底整页图
+  ContactSection.jsx            ← 封底整页图 + 访客数
 src/components/
   ScreenShell.jsx               ← 整屏外壳（至少一屏高 + 下滑提示）
   Reveal.jsx                     ← 进入视口浮现
   Folder.jsx / Folder.css       ← 蓝色文件夹展开、卡片抽出与拖拽惯性交互
+  VisitorCounter.jsx            ← 封底累计访客数
+src/lib/visitCounter.js         ← 访客数上报（只上报一次，不采集 IP / 设备）
+netlify/functions/visit.mjs     ← 访客计数接口，数据存 Netlify Blobs
 src/index.css                   ← .container-page / .screen-block / .screen-pad
 ```
 
@@ -71,6 +75,14 @@ src/index.css                   ← .container-page / .screen-block / .screen-pa
   - 整页图：`0.0.0 → cover.webp`、`0.0 → profile.webp`、`0 → projects.webp`、`37 → back-cover.webp`
   - 项目图：独立站 `1～13 → 01～13.webp`、易校园 `14～25 → 14～25.webp`、京东 `26～36 → 26～36.webp`
 - 封面视频为 `public/assets/cover.mp4`（约 1.8MB），原 `cover.webp` 保留作为 poster；运行 `npm run assets` 只重新生成 WebP，不会改动视频
+
+## 访客计数
+
+- 只统计**独立访客数**：首次访问由服务端写入匿名 Cookie（`uv_id`，一年有效），同一浏览器重复访问不重复计数；搜索引擎和爬虫不计入。
+- 不采集 IP、设备、地理位置、姓名等任何个人信息，浏览器端只调用一次 `/api/visit`。
+- 数据存在 Netlify Blobs 的 `portfolio-visits` store：`total` 为累计访客数，`day:YYYY-MM-DD` 为当日访客数。
+- 只看数字不计数：访问 `https://uiuxzp.netlify.app/api/visit?read=1`，返回 `{"total":N,"today":M}`。
+- 本地开发没有 Functions，前端会静默隐藏计数，不影响页面。
 
 ## 待确认（搜索 TODO）
 
